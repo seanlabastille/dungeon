@@ -26,6 +26,11 @@ pub(crate) const FLAG_CONTEXT: &str = "context";
 pub(crate) const ARG_PATHS: &str = "paths";
 pub(crate) const ARG_FLAVOR: &str = "flavor";
 
+pub(crate) const SUBCOMMAND_BRIDGE: &str = "bridge";
+pub(crate) const BRIDGE_PORT: &str = "port";
+pub(crate) const BRIDGE_ALLOW: &str = "allow";
+pub(crate) const DEFAULT_BRIDGE_ADDR: &str = "127.0.0.1:7331";
+
 pub(crate) const RESERVED_GROUP_NAMES: &[&str] = &[
     "general",
     FLAG_HELP,
@@ -54,4 +59,5 @@ pub(crate) const RESERVED_GROUP_NAMES: &[&str] = &[
     SUBCOMMAND_IMAGE_BUILD,
     SUBCOMMAND_CACHE,
     SUBCOMMAND_CACHE_RESET,
+    SUBCOMMAND_BRIDGE,
 ];

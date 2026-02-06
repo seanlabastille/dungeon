@@ -19,11 +19,15 @@ pub struct TestOutput {
     pub command: String,
     pub cwd: PathBuf,
     pub home: PathBuf,
+    /// Original (non-canonical) paths, needed because HOME env var expansions
+    /// use the non-canonical form while std::env::current_dir() returns canonical.
+    orig_cwd: PathBuf,
+    orig_home: PathBuf,
 }
 
 pub fn assert_command(input: TestInput<'_>, expected: &str) {
     let output = run_input(input);
-    let normalized = normalize_command(&output.command, &output.cwd, &output.home);
+    let normalized = normalize_command(&output);
     assert_eq!(normalized, expected);
 }
 
@@ -53,7 +57,19 @@ pub fn try_run_input(input: TestInput<'_>) -> Result<TestOutput, AppError> {
 
     let command = with_cwd(&cwd, || build_command_string(input))?;
 
-    Ok(TestOutput { command, cwd, home })
+    // Canonicalize while temp dir still exists (before TempDir drop).
+    // On macOS, /tmp → /private/tmp and /var → /private/var, so the
+    // canonical path differs from the logical path.
+    let canonical_cwd = cwd.canonicalize().unwrap_or_else(|_| cwd.clone());
+    let canonical_home = home.canonicalize().unwrap_or_else(|_| home.clone());
+
+    Ok(TestOutput {
+        command,
+        cwd: canonical_cwd,
+        home: canonical_home,
+        orig_cwd: cwd,
+        orig_home: home,
+    })
 }
 
 fn build_command_string(input: TestInput<'_>) -> Result<String, AppError> {
@@ -62,7 +78,18 @@ fn build_command_string(input: TestInput<'_>) -> Result<String, AppError> {
     let argv = input.args.iter().map(|arg| arg.to_string()).collect();
     let parsed =
         cli::parse_args_with_sources(argv, &sources.defaults, &sources.file, &sources.env)?;
-    let resolved = config::resolve(&parsed, &sources)?;
+    let mut resolved = config::resolve(&parsed, &sources)?;
+
+    // Mirror the bridge injection logic from app.rs
+    if crate::bridge::inject::needs_bridge(&resolved.settings) {
+        let scripts_dir = crate::bridge::extract::extract_bridge_scripts()?;
+        let active_groups = resolved.active_groups.clone();
+        crate::bridge::inject::inject_bridge_mounts(
+            &mut resolved.settings,
+            &scripts_dir,
+            &active_groups,
+        );
+    }
 
     let spec = container::engine::build_container_command(
         &resolved.settings,
@@ -90,10 +117,16 @@ impl TestLock {
     }
 }
 
-fn normalize_command(command: &str, cwd: &PathBuf, home: &PathBuf) -> String {
-    let normalized = command
-        .replace(cwd.to_string_lossy().as_ref(), "<CWD>")
-        .replace(home.to_string_lossy().as_ref(), "<HOME>");
+fn normalize_command(output: &TestOutput) -> String {
+    // Replace canonical (longer) paths first, then originals.
+    // On macOS, current_dir() returns /private/var/... (canonical) while
+    // HOME-based expansions use /var/... (original). Both must be replaced.
+    let normalized = output
+        .command
+        .replace(output.cwd.to_string_lossy().as_ref(), "<CWD>")
+        .replace(output.home.to_string_lossy().as_ref(), "<HOME>")
+        .replace(output.orig_cwd.to_string_lossy().as_ref(), "<CWD>")
+        .replace(output.orig_home.to_string_lossy().as_ref(), "<HOME>");
 
     let (uid, gid) = host_uid_gid();
     normalized.replace(&format!("--user {}:{}", uid, gid), "--user <UID>:<GID>")

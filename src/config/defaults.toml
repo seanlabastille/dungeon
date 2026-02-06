@@ -2,7 +2,10 @@
 engine = "podman"
 
 [claude]
-mounts = ["~/.claude:/home/dungeon/.claude:rw"]
+mounts = [
+  "~/.claude:/home/dungeon/.claude:rw",
+  "~/.claude.json:/home/dungeon/.claude.json:rw",
+]
 
 [codex]
 mounts = ["~/.codex:/home/dungeon/.codex:rw"]
@@ -15,4 +18,16 @@ mounts = [
   "~/.config/opencode:/home/dungeon/.config/opencode:rw",
   "~/.local/share/opencode:/home/dungeon/.local/share/opencode:rw",
   "~/.cache/opencode:/home/dungeon/.cache/opencode:rw",
+]
+
+[xcode]
+envs = [
+  "DUNGEON_BRIDGE_HOST=host.containers.internal",
+  "DUNGEON_BRIDGE_PORT=7331",
+]
+
+[android]
+envs = [
+  "DUNGEON_BRIDGE_HOST=host.containers.internal",
+  "DUNGEON_BRIDGE_PORT=7331",
 ]

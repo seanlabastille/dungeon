@@ -1,7 +1,14 @@
-use crate::{cli, container, error::AppError};
+use crate::{bridge, cli, container, error::AppError};
 
 pub fn run() -> Result<(), AppError> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+
+    // Bridge subcommand is self-contained — doesn't need config sources
+    if args.first().map(|s| s.as_str()) == Some("bridge") {
+        let cfg = cli::parse_bridge_args(args[1..].to_vec())?;
+        return bridge::server::run_bridge(&cfg.addr, &cfg.extra_allow);
+    }
+
     let sources = crate::config::load_sources()?;
     let parsed =
         cli::parse_args_with_sources(args, &sources.defaults, &sources.file, &sources.env)?;
@@ -36,7 +43,18 @@ fn run_container_session(
     parsed: cli::ParsedCLI,
     sources: &crate::config::LoadedConfigSources,
 ) -> Result<(), AppError> {
-    let resolved = crate::config::resolve(&parsed, sources)?;
+    let mut resolved = crate::config::resolve(&parsed, sources)?;
+
+    // Inject bridge client mounts if a bridge group is active
+    if bridge::inject::needs_bridge(&resolved.settings) {
+        let scripts_dir = bridge::extract::extract_bridge_scripts()?;
+        let active_groups = resolved.active_groups.clone();
+        bridge::inject::inject_bridge_mounts(
+            &mut resolved.settings,
+            &scripts_dir,
+            &active_groups,
+        );
+    }
 
     if parsed.debug {
         let spec = container::engine::build_container_command(

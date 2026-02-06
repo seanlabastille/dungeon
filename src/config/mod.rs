@@ -61,6 +61,7 @@ pub fn resolve(
         persist_mode: parsed.persist_mode,
         container_name,
         skip_cwd: parsed.skip_cwd,
+        active_groups: group_order,
     })
 }
 

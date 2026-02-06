@@ -55,4 +55,5 @@ pub struct ResolvedConfig {
     pub persist_mode: crate::container::persist::PersistMode,
     pub container_name: String,
     pub skip_cwd: bool,
+    pub active_groups: Vec<String>,
 }

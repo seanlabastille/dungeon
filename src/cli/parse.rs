@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use clap::{ArgMatches, Command};
+use clap::{Arg, ArgAction, ArgMatches, Command};
 
 use crate::{
     config::{self, Engine, Settings},
@@ -11,18 +11,77 @@ use crate::{
 use super::{
     build::{base_command, print_targeted_help},
     constants::{
-        ARG_FLAVOR, ARG_PATHS, FLAG_CACHE, FLAG_COMMAND, FLAG_CONTEXT, FLAG_DEBUG, FLAG_DISCARD,
-        FLAG_ENGINE, FLAG_ENGINE_ARG, FLAG_ENV, FLAG_ENV_FILE, FLAG_IMAGE, FLAG_MOUNT,
-        FLAG_NO_CACHE, FLAG_PERSIST, FLAG_PERSISTED, FLAG_PORT, FLAG_SKIP_CWD, FLAG_TAG,
-        FLAG_VERSION, SUBCOMMAND_CACHE, SUBCOMMAND_CACHE_RESET, SUBCOMMAND_IMAGE,
-        SUBCOMMAND_IMAGE_BUILD, SUBCOMMAND_RUN,
+        ARG_FLAVOR, ARG_PATHS, BRIDGE_ALLOW, BRIDGE_PORT, DEFAULT_BRIDGE_ADDR, FLAG_CACHE,
+        FLAG_COMMAND, FLAG_CONTEXT, FLAG_DEBUG, FLAG_DISCARD, FLAG_ENGINE, FLAG_ENGINE_ARG,
+        FLAG_ENV, FLAG_ENV_FILE, FLAG_IMAGE, FLAG_MOUNT, FLAG_NO_CACHE, FLAG_PERSIST,
+        FLAG_PERSISTED, FLAG_PORT, FLAG_SKIP_CWD, FLAG_TAG, FLAG_VERSION, SUBCOMMAND_CACHE,
+        SUBCOMMAND_CACHE_RESET, SUBCOMMAND_IMAGE, SUBCOMMAND_IMAGE_BUILD, SUBCOMMAND_RUN,
     },
-    types::{Action, CacheResetAction, GroupFlag, ImageBuildAction, ImageFlavor, ParsedCLI},
+    types::{
+        Action, CacheResetAction, GroupFlag, ImageBuildAction, ImageFlavor, ParsedBridge,
+        ParsedCLI, ParsedCommand,
+    },
     validate::{
         resolve_persist_mode_from_flags, validate_cli_settings, validate_debug_flags,
         validate_group_names, validate_persist_flags,
     },
 };
+
+/// Top-level parse that checks for the `bridge` subcommand first,
+/// then falls back to the existing container run parsing.
+pub fn parse_command(args: Vec<String>) -> Result<ParsedCommand, AppError> {
+    if let Some(first) = args.first() {
+        if first == "bridge" {
+            return Ok(ParsedCommand::Bridge(parse_bridge_args(
+                args[1..].to_vec(),
+            )?));
+        }
+    }
+    Ok(ParsedCommand::Run(parse_args(args)?))
+}
+
+pub fn parse_bridge_args(args: Vec<String>) -> Result<ParsedBridge, AppError> {
+    let cmd = Command::new("dungeon bridge")
+        .about("Run the bridge server for container-to-host command execution")
+        .disable_help_subcommand(true)
+        .arg(
+            Arg::new(BRIDGE_PORT)
+                .long(BRIDGE_PORT)
+                .help("Port to listen on (default: 7331)")
+                .num_args(1)
+                .action(ArgAction::Set),
+        )
+        .arg(
+            Arg::new(BRIDGE_ALLOW)
+                .long(BRIDGE_ALLOW)
+                .help("Allow an additional command (repeatable)")
+                .num_args(1)
+                .action(ArgAction::Append),
+        );
+
+    let mut argv = vec!["dungeon bridge".to_string()];
+    argv.extend(args);
+
+    let matches = cmd
+        .try_get_matches_from(argv.iter())
+        .map_err(|err| AppError::message(err.to_string()))?;
+
+    let port = matches
+        .get_one::<String>(BRIDGE_PORT)
+        .map(|s| s.to_string());
+    let addr = if let Some(port) = port {
+        format!("127.0.0.1:{}", port)
+    } else {
+        DEFAULT_BRIDGE_ADDR.to_string()
+    };
+
+    let extra_allow = matches
+        .get_many::<String>(BRIDGE_ALLOW)
+        .map(|vals| vals.map(|s| s.to_string()).collect())
+        .unwrap_or_default();
+
+    Ok(ParsedBridge { addr, extra_allow })
+}
 
 pub fn parse_args(args: Vec<String>) -> Result<ParsedCLI, AppError> {
     let sources = config::load_sources()?;

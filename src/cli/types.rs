@@ -61,6 +61,18 @@ pub struct GroupFlag {
     pub order: usize,
 }
 
+#[derive(Debug, Clone)]
+pub struct ParsedBridge {
+    pub addr: String,
+    pub extra_allow: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub enum ParsedCommand {
+    Run(ParsedCLI),
+    Bridge(ParsedBridge),
+}
+
 pub fn build_version() -> String {
     let version = env!("CARGO_PKG_VERSION");
     if version != "" {
