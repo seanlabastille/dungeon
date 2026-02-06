@@ -21,7 +21,8 @@ USER dungeon
 
 # Setup git
 RUN git config --global user.name "dungeon" && \
-    git config --global user.email "dungeon@example.com"
+    git config --global user.email "dungeon@example.com" && \
+    git config --global --add safe.directory '*'
 
 # Install uv
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
