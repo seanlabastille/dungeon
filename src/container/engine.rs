@@ -168,7 +168,7 @@ fn resolve_workdir_and_mounts(
 
 fn append_engine_identity_args(args: &mut Vec<String>, engine: Engine) {
     match engine {
-        Engine::Podman => args.push("--userns=keep-id".to_string()),
+        Engine::Podman => args.push("--userns=keep-id:uid=1000,gid=1000".to_string()),
         Engine::Docker => {
             let (uid, gid) = host_uid_gid();
             args.push("--user".to_string());

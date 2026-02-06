@@ -19,7 +19,7 @@ image = "localhost/dungeon-obsidian"
         cwd_entries: &[],
     };
 
-    let expected = "podman run -it --userns=keep-id -w /home/dungeon/group-project --rm -v <CWD>:/home/dungeon/group-project localhost/dungeon-obsidian bash";
+    let expected = "podman run -it --userns=keep-id:uid=1000,gid=1000 -w /home/dungeon/group-project --rm -v <CWD>:/home/dungeon/group-project localhost/dungeon-obsidian bash";
 
     assert_command(input, expected);
 }

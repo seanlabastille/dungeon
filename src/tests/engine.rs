@@ -25,7 +25,7 @@ fn command_flag_runs_command_in_container() {
         cwd_entries: &[],
     };
 
-    let expected = "podman run -it --userns=keep-id -w /home/dungeon/command-flag-project --rm -v <CWD>:/home/dungeon/command-flag-project localhost/dungeon bash -ic echo ok";
+    let expected = "podman run -it --userns=keep-id:uid=1000,gid=1000 -w /home/dungeon/command-flag-project --rm -v <CWD>:/home/dungeon/command-flag-project localhost/dungeon bash -ic echo ok";
 
     assert_command(input, expected);
 }
@@ -40,7 +40,7 @@ fn command_from_env_runs_command_in_container() {
         cwd_entries: &[],
     };
 
-    let expected = "podman run -it --userns=keep-id -w /home/dungeon/command-env-project --rm -v <CWD>:/home/dungeon/command-env-project localhost/dungeon bash -ic echo env";
+    let expected = "podman run -it --userns=keep-id:uid=1000,gid=1000 -w /home/dungeon/command-env-project --rm -v <CWD>:/home/dungeon/command-env-project localhost/dungeon bash -ic echo env";
 
     assert_command(input, expected);
 }
@@ -88,7 +88,7 @@ engine_args = ["--network=host"]
         cwd_entries: &[],
     };
 
-    let expected = "podman run -it --userns=keep-id -w /home/dungeon/engine-args-project --rm --network=host --security-opt=label=disable -v <CWD>:/home/dungeon/engine-args-project localhost/dungeon bash";
+    let expected = "podman run -it --userns=keep-id:uid=1000,gid=1000 -w /home/dungeon/engine-args-project --rm --network=host --security-opt=label=disable -v <CWD>:/home/dungeon/engine-args-project localhost/dungeon bash";
 
     assert_command(input, expected);
 }
