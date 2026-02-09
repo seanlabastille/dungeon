@@ -5,11 +5,11 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use crate::{config, error::AppError};
 
 use super::constants::{
-    ARG_FLAVOR, ARG_PATHS, FLAG_CACHE, FLAG_COMMAND, FLAG_CONTEXT, FLAG_DEBUG, FLAG_DISCARD,
-    FLAG_ENGINE, FLAG_ENGINE_ARG, FLAG_ENV, FLAG_ENV_FILE, FLAG_HELP, FLAG_IMAGE, FLAG_MOUNT,
-    FLAG_NO_CACHE, FLAG_PERSIST, FLAG_PERSISTED, FLAG_PORT, FLAG_SKIP_CWD, FLAG_TAG, FLAG_VERSION,
-    SUBCOMMAND_CACHE, SUBCOMMAND_CACHE_RESET, SUBCOMMAND_IMAGE, SUBCOMMAND_IMAGE_BUILD,
-    SUBCOMMAND_RUN,
+    ARG_FLAVOR, ARG_PATHS, BRIDGE_ALLOW, BRIDGE_PORT, FLAG_CACHE, FLAG_COMMAND, FLAG_CONTEXT,
+    FLAG_DEBUG, FLAG_DISCARD, FLAG_ENGINE, FLAG_ENGINE_ARG, FLAG_ENV, FLAG_ENV_FILE, FLAG_HELP,
+    FLAG_IMAGE, FLAG_MOUNT, FLAG_NO_CACHE, FLAG_PERSIST, FLAG_PERSISTED, FLAG_PORT, FLAG_SKIP_CWD,
+    FLAG_TAG, FLAG_VERSION, SUBCOMMAND_BRIDGE, SUBCOMMAND_CACHE, SUBCOMMAND_CACHE_RESET,
+    SUBCOMMAND_IMAGE, SUBCOMMAND_IMAGE_BUILD, SUBCOMMAND_RUN,
 };
 
 pub(crate) fn print_targeted_help(
@@ -55,6 +55,12 @@ pub(crate) fn print_targeted_help(
                     return Ok(true);
                 }
             }
+            SUBCOMMAND_BRIDGE => {
+                if sub_matches.get_flag(FLAG_HELP) {
+                    print_help(bridge_subcommand())?;
+                    return Ok(true);
+                }
+            }
             _ => {}
         }
     }
@@ -83,6 +89,7 @@ pub(crate) fn base_command(group_defs: &BTreeMap<String, config::GroupConfig>) -
                 .action(ArgAction::SetTrue),
         )
         .subcommand(run_subcommand(group_defs))
+        .subcommand(bridge_subcommand())
         .subcommand(image_subcommand())
         .subcommand(cache_subcommand())
 }
@@ -232,6 +239,49 @@ fn run_subcommand(group_defs: &BTreeMap<String, config::GroupConfig>) -> Command
     }
 
     cmd
+}
+
+pub(crate) fn bridge_subcommand() -> Command {
+    Command::new(SUBCOMMAND_BRIDGE)
+        .disable_help_flag(true)
+        .about("Start the host bridge for container-to-host command execution")
+        .long_about(
+            "Start a TCP server that allows containers to execute allowlisted commands \
+             on the host machine.\n\n\
+             Used with the --xcode and --android groups for mobile development builds. \
+             The bridge listens on 127.0.0.1:7331 by default and containers reach it \
+             via host.containers.internal.\n\n\
+             Only allowlisted commands can be executed: xcodebuild, xcrun, simctl, swift, \
+             pod, xcode-select, codesign, lipo, actool, ibtool, gradle, gradlew, adb, \
+             sdkmanager, avdmanager, emulator. Use --allow to permit additional commands.",
+        )
+        .arg(
+            Arg::new(FLAG_HELP)
+                .long(FLAG_HELP)
+                .help("Show help information")
+                .help_heading("Options")
+                .action(ArgAction::SetTrue),
+        )
+        .arg(
+            Arg::new(BRIDGE_PORT)
+                .long(BRIDGE_PORT)
+                .help("Port to listen on [default: 7331]")
+                .help_heading("Options")
+                .num_args(1)
+                .action(ArgAction::Set),
+        )
+        .arg(
+            Arg::new(BRIDGE_ALLOW)
+                .long(BRIDGE_ALLOW)
+                .help("Allow an additional command (repeatable)")
+                .help_heading("Options")
+                .num_args(1)
+                .action(ArgAction::Append),
+        )
+}
+
+pub(crate) fn print_bridge_help() -> Result<(), AppError> {
+    print_help(bridge_subcommand())
 }
 
 fn image_subcommand() -> Command {

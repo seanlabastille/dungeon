@@ -5,6 +5,10 @@ pub fn run() -> Result<(), AppError> {
 
     // Bridge subcommand is self-contained — doesn't need config sources
     if args.first().map(|s| s.as_str()) == Some("bridge") {
+        if args.iter().any(|a| a == "--help") {
+            cli::print_bridge_help()?;
+            return Ok(());
+        }
         let cfg = cli::parse_bridge_args(args[1..].to_vec())?;
         return bridge::server::run_bridge(&cfg.addr, &cfg.extra_allow);
     }

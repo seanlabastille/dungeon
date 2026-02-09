@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use clap::{Arg, ArgAction, ArgMatches, Command};
+use clap::{ArgMatches, Command};
 
 use crate::{
     config::{self, Engine, Settings},
@@ -9,7 +9,7 @@ use crate::{
 };
 
 use super::{
-    build::{base_command, print_targeted_help},
+    build::{base_command, bridge_subcommand, print_targeted_help},
     constants::{
         ARG_FLAVOR, ARG_PATHS, BRIDGE_ALLOW, BRIDGE_PORT, DEFAULT_BRIDGE_ADDR, FLAG_CACHE,
         FLAG_COMMAND, FLAG_CONTEXT, FLAG_DEBUG, FLAG_DISCARD, FLAG_ENGINE, FLAG_ENGINE_ARG,
@@ -41,23 +41,7 @@ pub fn parse_command(args: Vec<String>) -> Result<ParsedCommand, AppError> {
 }
 
 pub fn parse_bridge_args(args: Vec<String>) -> Result<ParsedBridge, AppError> {
-    let cmd = Command::new("dungeon bridge")
-        .about("Run the bridge server for container-to-host command execution")
-        .disable_help_subcommand(true)
-        .arg(
-            Arg::new(BRIDGE_PORT)
-                .long(BRIDGE_PORT)
-                .help("Port to listen on (default: 7331)")
-                .num_args(1)
-                .action(ArgAction::Set),
-        )
-        .arg(
-            Arg::new(BRIDGE_ALLOW)
-                .long(BRIDGE_ALLOW)
-                .help("Allow an additional command (repeatable)")
-                .num_args(1)
-                .action(ArgAction::Append),
-        );
+    let cmd = bridge_subcommand();
 
     let mut argv = vec!["dungeon bridge".to_string()];
     argv.extend(args);
