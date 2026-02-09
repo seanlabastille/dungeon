@@ -7,8 +7,6 @@ use std::{
 use crate::error::AppError;
 
 const CLIENT_SCRIPT: &str = include_str!("client.py");
-const XCODE_BUILD_SCRIPT: &str = include_str!("xcode_build.py");
-const ANDROID_BUILD_SCRIPT: &str = include_str!("android_build.py");
 
 fn bridge_dir() -> Result<PathBuf, AppError> {
     if cfg!(target_os = "macos") {
@@ -30,8 +28,6 @@ pub fn extract_bridge_scripts() -> Result<PathBuf, AppError> {
     })?;
 
     write_executable(&dir.join("dungeon-bridge"), CLIENT_SCRIPT)?;
-    write_executable(&dir.join("xcode-build"), XCODE_BUILD_SCRIPT)?;
-    write_executable(&dir.join("android-build"), ANDROID_BUILD_SCRIPT)?;
 
     Ok(dir)
 }

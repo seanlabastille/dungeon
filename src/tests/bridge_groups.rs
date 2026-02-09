@@ -40,52 +40,6 @@ fn xcode_group_mounts_bridge_client() {
 }
 
 #[test]
-fn xcode_group_mounts_xcode_build_wrapper() {
-    let input = TestInput {
-        toml: "",
-        args: &["run", "--xcode"],
-        env: &[],
-        cwd_name: "myapp",
-        cwd_entries: &[],
-    };
-    let output = run_input(input);
-    assert!(
-        output.command.contains("dungeon/bridge/xcode-build:/usr/local/bin/xcode-build:ro"),
-        "expected xcode-build mount in: {}",
-        output.command
-    );
-    // Should NOT have android-build
-    assert!(
-        !output.command.contains("android-build"),
-        "should not have android-build in: {}",
-        output.command
-    );
-}
-
-#[test]
-fn android_group_mounts_android_build_wrapper() {
-    let input = TestInput {
-        toml: "",
-        args: &["run", "--android"],
-        env: &[],
-        cwd_name: "myapp",
-        cwd_entries: &[],
-    };
-    let output = run_input(input);
-    assert!(
-        output.command.contains("dungeon/bridge/android-build:/usr/local/bin/android-build:ro"),
-        "expected android-build mount in: {}",
-        output.command
-    );
-    // Should NOT have xcode-build
-    assert!(
-        !output.command.contains("xcode-build"),
-        "should not have xcode-build in: {}",
-        output.command
-    );
-}
-
-#[test]
 fn android_group_adds_bridge_env_vars() {
     let input = TestInput {
         toml: "",
@@ -117,16 +71,6 @@ fn combined_xcode_android_mounts_all_wrappers() {
         "expected dungeon-bridge mount in: {}",
         output.command
     );
-    assert!(
-        output.command.contains("dungeon/bridge/xcode-build:/usr/local/bin/xcode-build:ro"),
-        "expected xcode-build mount in: {}",
-        output.command
-    );
-    assert!(
-        output.command.contains("dungeon/bridge/android-build:/usr/local/bin/android-build:ro"),
-        "expected android-build mount in: {}",
-        output.command
-    );
 }
 
 #[test]
@@ -151,7 +95,7 @@ fn combined_claude_xcode_merges_correctly() {
         "expected DUNGEON_BRIDGE_HOST in: {}",
         output.command
     );
-    // Should have dungeon-bridge and xcode-build mounts
+    // Should have dungeon-bridge
     assert!(
         output.command.contains("dungeon-bridge:/usr/local/bin/dungeon-bridge:ro"),
         "expected dungeon-bridge mount in: {}",

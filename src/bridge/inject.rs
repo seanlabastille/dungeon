@@ -41,28 +41,4 @@ pub fn inject_bridge_mounts(
             envs.push(host_cwd_env);
         }
     }
-
-    // Inject per-group wrapper scripts
-    let has_xcode = active_groups.iter().any(|g| g == "xcode");
-    let has_android = active_groups.iter().any(|g| g == "android");
-
-    if has_xcode {
-        let mount = format!(
-            "{}:/usr/local/bin/xcode-build:ro",
-            scripts_dir.join("xcode-build").display()
-        );
-        if !mounts.contains(&mount) {
-            mounts.push(mount);
-        }
-    }
-
-    if has_android {
-        let mount = format!(
-            "{}:/usr/local/bin/android-build:ro",
-            scripts_dir.join("android-build").display()
-        );
-        if !mounts.contains(&mount) {
-            mounts.push(mount);
-        }
-    }
 }
